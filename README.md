@@ -93,8 +93,8 @@ Se comparan las imágenes de la aplicación construidas con ambas bases, utiliza
 
 | Imagen base | DISK USAGE |
 |---|---|
-| `python:3.12` | PENDIENTE: copiar valor y unidad del log |
-| `python:3.12-slim` | PENDIENTE: copiar valor y unidad del log |
+| `python:3.12` | 1.61 GB |
+| `python:3.12-slim` | 188 MB |
 
 Se elige `python:3.12-slim` porque incluye una base más reducida y permite ejecutar Flask y Gunicorn con las dependencias de esta aplicación. Esto evita incorporar herramientas del sistema que la API no necesita.
 
