@@ -15,7 +15,7 @@ Enlace Actions del revert, merge del PR a main: https://github.com/garze05/Lab-A
 
 Enlace al tag `lab-ci`: https://github.com/garze05/Lab-Api-Tareas/releases/tag/lab-ci
 
-Enlace al tag `lab-cd`: 
+Enlace al tag `lab-cd`: https://github.com/garze05/Lab-Api-Tareas/tree/lab-cd
 
 Enlace a la imagen de GHCR: https://github.com/garze05/Lab-Api-Tareas/pkgs/container/lab-api-tareas/1645963013?tag=d1d47bce070dbba4fb722d91ce903dcf59d7ecaf
 
