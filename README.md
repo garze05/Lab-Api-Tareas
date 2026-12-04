@@ -64,9 +64,62 @@ docs/           documentación del flujo de entrega
 requirements.txt       dependencias de la aplicación, con versión fija
 requirements-dev.txt   dependencias para desarrollar y probar
 ```
-## Despligue y rollback
+## Despliegue y rollback
 
-> Justificar cada línea del .dockerignore
-> cómo saber de qué commit salió una
-> imagen, cuándo conviene el rollback y cómo se lanza.
-> Tamaño de las dos imagenes
+### Justificación del .dockerignore
+
+El archivo `.dockerignore` excluye archivos innecesarios del contexto de construcción de Docker.
+
+| Línea | Justificación |
+|---|---|
+| `.git` | Excluye el historial y los metadatos de Git; la versión se identifica mediante el SHA de la imagen. |
+| `.github` | Excluye los workflows de GitHub Actions, que no se necesitan para ejecutar la API. |
+| `.venv` | Excluye el entorno virtual local; las dependencias se instalan dentro de la imagen. |
+| `venv` | Excluye entornos virtuales creados con este nombre alternativo. |
+| `**/__pycache__` | Excluye los directorios de caché de Python en cualquier nivel. |
+| `**/*.pyc` | Excluye archivos compilados de Python generados localmente. |
+| `.pytest_cache` | Excluye la caché de pytest, utilizada solamente durante las pruebas. |
+| `.ruff_cache` | Excluye la caché del analizador Ruff. |
+| `.coverage` | Excluye los datos de cobertura de pruebas. |
+| `htmlcov` | Excluye los reportes HTML de cobertura. |
+| `reportes` | Excluye los reportes JUnit generados por las pruebas. |
+| `tests` | Excluye las pruebas. El pipe CI las ejecuta antes del empaquetado. |
+| `docs` | Excluye la documentación, innecesaria para ejecutar la API. |
+| `.env` | Evita enviar configuración local y posibles secretos al contexto de construcción. |
+
+### Comparación de tamaños
+
+Se comparan las imágenes de la aplicación construidas con ambas bases, utilizando la columna **DISK USAGE** de `docker image ls` en los logs del job de empaquetado.
+
+| Imagen base | DISK USAGE |
+|---|---|
+| `python:3.12` | PENDIENTE: copiar valor y unidad del log |
+| `python:3.12-slim` | PENDIENTE: copiar valor y unidad del log |
+
+Se elige `python:3.12-slim` porque incluye una base más reducida y permite ejecutar Flask y Gunicorn con las dependencias de esta aplicación. Esto evita incorporar herramientas del sistema que la API no necesita.
+
+### Identificación del commit
+
+El pipeline publica la imagen con este formato:
+
+```text
+ghcr.io/garze05/lab-api-tareas:<SHA-completo-del-commit>
+```
+
+El tag identifica el commit utilizado para construirla. El pipeline también guarda ese SHA en la etiqueta `org.opencontainers.image.revision` y en `APP_VERSION`, que la API devuelve mediante `GET /version`.
+
+Por tanto, se puede relacionar una versión desplegada con su código consultando el tag de la imagen, sus metadatos o la respuesta de `/version`.
+
+### Cuándo y cómo ejecutar rollback
+
+El rollback permite volver a ejecutar una imagen previamente validada cuando una versión nueva falla después del empaquetado o del despliegue. La imagen anterior debe existir en GHCR.
+
+Para ejecutarlo se siguen los siguientes pasos:
+
+1. Identificar el SHA completo, de 40 caracteres, del último commit cuya imagen funcionaba correctamente.
+2. Entrar en GitHub → Actions → Rollback → Run workflow.
+3. Seleccionar la rama que contiene el workflow actualizado.
+4. Introducir el SHA anterior en el campo `sha` y ejecutar.
+5. Comprobar que el job y el smoke test terminan en verde. Revisar que `/version`, mostrado en el log, corresponde al SHA seleccionado.
+
+El workflow descarga la imagen de GHCR y la ejecuta con la configuración del environment `staging`. Después valida `/health`, `/version` y `/tareas` mediante el smoke test.
