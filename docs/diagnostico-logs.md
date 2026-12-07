@@ -2,7 +2,7 @@
 
 ## Enlaces
 
-- Repositorio en el tag `lab-ops`:
+- Repositorio en el tag `lab-ops`: https://github.com/garze05/Lab-Api-Tareas/releases/tag/lab-ops
 - Ejecución completa en verde, con el resumen y el artefacto de logs: https://github.com/garze05/Lab-Api-Tareas/actions/runs/47742684728
 - Ejecución detenida por un quality gate: https://github.com/garze05/Lab-Api-Tareas/actions/runs/47743988134/job/146381469274?pr=24
 
