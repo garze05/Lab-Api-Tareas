@@ -1,5 +1,4 @@
 """API de tareas: la aplicación de laboratorio del curso."""
-
 import hmac
 import logging
 
