@@ -19,6 +19,13 @@ echo "OK /health"
 version=$(curl -fsS "$URL/version") || falla "/version no responde"
 echo "OK /version -> $version"
 
+if [[ -n "${VERSION_ESPERADA:-}" ]]; then
+  echo "$version" | grep -Eq "\"version\": ?\"$VERSION_ESPERADA\"" \
+    || falla "se esperaba la version $VERSION_ESPERADA"
+
+  echo "OK la version desplegada es $VERSION_ESPERADA"
+fi
+
 curl -fsS -o /dev/null "$URL/tareas" || falla "/tareas no responde"
 echo "OK /tareas"
 

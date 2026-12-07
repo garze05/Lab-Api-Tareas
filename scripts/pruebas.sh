@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-# Corre las pruebas de la API. El mismo comando sirve en local y en el pipeline.
-# Deja el reporte JUnit en reportes/junit.xml.
+# Ejecuta las pruebas, genera JUnit y exige al menos 80 % de cobertura.
 set -euo pipefail
 mkdir -p reportes
-python -m pytest --junitxml=reportes/junit.xml "$@"
+
+python -m pytest \
+  --junitxml=reportes/junit.xml \
+  --cov=app \
+  --cov-report=term-missing \
+  --cov-fail-under=80 \
+  "$@"

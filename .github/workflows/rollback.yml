@@ -6,6 +6,8 @@ on:
       sha:
         description: "SHA completo (40 caracteres) del commit cuya imagen se vuelve a desplegar"
         required: true
+permissions:
+  contents: read
 jobs:
   rollback:
     name: Rollback en staging
@@ -34,4 +36,33 @@ jobs:
         run: docker run -d --name api -p 8080:8000 -e APP_ENV -e API_TOKEN "$IMAGEN"
           
       - name: Smoke test
+        env:
+          VERSION_ESPERADA: ${{ inputs.sha }}
         run: bash scripts/smoke.sh http://localhost:8080
+
+      - name: Guardar logs del contenedor
+        if: always()
+        run: docker logs api > logs-rollback.txt 2>&1 || echo "sin contenedor" > logs-rollback.txt
+
+      - name: Publicar logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-rollback
+          path: logs-rollback.txt
+
+      - name: Resumen del despliegue
+        if: always()
+        env:
+          COMMIT: ${{ inputs.sha }}
+          IMAGEN: ${{ env.imagen }}
+        run: |
+          {
+            echo "### Rollback en staging"
+            echo "| Dato | Valor |"
+            echo "|---|---|"
+            echo "| Commit | $COMMIT |"
+            echo "| Imagen | $IMAGEN |"
+            echo "| Ejecución | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |"
+            echo "| Resultado del job | ${{ job.status }} |"
+          } >> "$GITHUB_STEP_SUMMARY"

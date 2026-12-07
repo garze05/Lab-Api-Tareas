@@ -28,6 +28,9 @@ jobs:
       - name: Instalar dependencias
         run: python -m pip install -r requirements-dev.txt
 
+      - name: Lint
+        run: ruff check .
+
       - name: Validar (build)
         run: |
           python -m compileall -q app
@@ -111,11 +114,47 @@ jobs:
           API_TOKEN: ${{ secrets.API_TOKEN }}
         run: docker run -d --name api -p 8080:8000 -e APP_ENV -e API_TOKEN "$IMAGEN"
 
+      - name: Esperar health check del contenedor
+        run: |
+          for intento in $(seq 1 30); do
+            estado=$(docker inspect -f '{{.State.Health.Status}}' api)
+            echo "intento $intento: $estado"
+            [ "$estado" = "healthy" ] && exit 0
+            sleep 2
+          done
+          exit 1
+
       - name: Smoke test
+        env:
+          VERSION_ESPERADA: ${{ github.sha }}
         run: bash scripts/smoke.sh http://localhost:8080
 
-      - name: Ver el arranque del contenedor
-        run: docker logs api
+      - name: Guardar logs del contenedor
+        if: always()
+        run: docker logs api > logs-staging.txt 2>&1 || echo "sin contenedor" > logs-staging.txt
+
+      - name: Publicar logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-staging
+          path: logs-staging.txt
+
+      - name: Resumen del despliegue
+        if: always()
+        env:
+          COMMIT: ${{ github.sha }}
+          IMAGEN: ${{ needs.empaquetar.outputs.imagen }}
+        run: |
+          {
+            echo "### Despliegue en staging"
+            echo "| Dato | Valor |"
+            echo "|---|---|"
+            echo "| Commit | $COMMIT |"
+            echo "| Imagen | $IMAGEN |"
+            echo "| Ejecución | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |"
+            echo "| Resultado del job | ${{ job.status }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   produccion:
     name: Desplegar en producción
@@ -144,8 +183,44 @@ jobs:
           API_TOKEN: ${{ secrets.API_TOKEN }}
         run: docker run -d --name api -p 8080:8000 -e APP_ENV -e API_TOKEN "$IMAGEN"
 
+      - name: Esperar health check del contenedor
+        run: |
+          for intento in $(seq 1 30); do
+            estado=$(docker inspect -f '{{.State.Health.Status}}' api)
+            echo "intento $intento: $estado"
+            [ "$estado" = "healthy" ] && exit 0
+            sleep 2
+          done
+          exit 1
+
       - name: Smoke test
+        env:
+          VERSION_ESPERADA: ${{ github.sha }}
         run: bash scripts/smoke.sh http://localhost:8080
 
-      - name: Ver el arranque del contenedor
-        run: docker logs api
+      - name: Guardar logs del contenedor
+        if: always()
+        run: docker logs api > logs-produccion.txt 2>&1 || echo "sin contenedor" > logs-produccion.txt
+
+      - name: Publicar logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-produccion
+          path: logs-produccion.txt
+
+      - name: Resumen del despliegue
+        if: always()
+        env:
+          COMMIT: ${{ github.sha }}
+          IMAGEN: ${{ needs.empaquetar.outputs.imagen }}
+        run: |
+          {
+            echo "### Despliegue en produccion"
+            echo "| Dato | Valor |"
+            echo "|---|---|"
+            echo "| Commit | $COMMIT |"
+            echo "| Imagen | $IMAGEN |"
+            echo "| Ejecución | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |"
+            echo "| Resultado del job | ${{ job.status }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
