@@ -24,6 +24,12 @@ class AlmacenTareas:
                 return tarea
         return None
 
+    def marcar_hecha(self, tarea_id):
+        tarea = self.obtener(tarea_id)
+        if tarea is not None:
+            tarea["hecha"] = True
+        return tarea
+
     def crear(self, datos):
         if not isinstance(datos, dict):
             raise ErrorValidacion("El cuerpo debe ser un objeto JSON")

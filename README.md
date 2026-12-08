@@ -14,9 +14,12 @@ y la despliega.
 | GET | `/tareas` | Lista de tareas |
 | GET | `/tareas/<id>` | Una tarea, o 404 |
 | POST | `/tareas` | Crea una tarea con `{"titulo": "..."}`; 201, o 400 si el título no es válido |
+| PATCH | `/tareas/<id>/hecha` | Marca la tarea como hecha y la devuelve con HTTP 200; 404 si no existe. No requiere cuerpo. |
 
-Si la variable `API_TOKEN` tiene valor, `POST /tareas` exige el encabezado
+Si la variable `API_TOKEN` tiene valor, `POST /tareas` y `PATCH /tareas/<id>/hecha` exigen el encabezado
 `Authorization: Bearer <token>`. Las lecturas no lo exigen.
+
+Repetir `PATCH /tareas/<id>/hecha` mantiene la tarea hecha y devuelve HTTP 200.
 
 ## Configuración
 
