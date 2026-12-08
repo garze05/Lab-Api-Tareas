@@ -53,6 +53,15 @@ def create_app(config=None):
             return jsonify(error="Tarea no encontrada"), 404
         return jsonify(tarea)
 
+    @app.patch("/tareas/<int:tarea_id>/hecha")
+    def marcar_tarea_hecha(tarea_id):
+        if not autorizado():
+            return jsonify(error="No autorizado"), 401
+        tarea = almacen.marcar_hecha(tarea_id)
+        if tarea is None:
+            return jsonify(error="Tarea no encontrada"), 404
+        return jsonify(tarea)
+
     @app.post("/tareas")
     def crear_tarea():
         if not autorizado():
